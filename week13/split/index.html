@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>나눠 내기 계산기</title>
+    <style>
+        :root { --primary: #4a90e2; --bg: #f5f7fa; --card: #ffffff; --text: #333; --border: #ddd; }
+        body { font-family: -apple-system, system-ui, sans-serif; background-color: var(--bg); color: var(--text); margin: 0; padding: 20px; display: flex; flex-direction: column; align-items: center; }
+        .container { width: 100%; max-width: 450px; background: var(--card); padding: 20px; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); box-sizing: border-box; }
+        h1 { text-align: center; font-size: 1.4rem; color: var(--primary); margin-top: 0; }
+        .input-group { margin-bottom: 15px; }
+        label { display: block; font-weight: bold; margin-bottom: 5px; font-size: 0.9rem; }
+        input { width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 1rem; box-sizing: border-box; }
+        .upload-btn { display: block; width: 100%; padding: 15px; background: var(--primary); color: white; text-align: center; border-radius: 8px; font-weight: bold; cursor: pointer; margin: 20px 0 10px; box-sizing: border-box; }
+        input[type="file"] { display: none; }
+        #status { text-align: center; font-size: 0.9rem; min-height: 1.2em; margin-bottom: 10px; }
+        .result { background: #eef6ff; padding: 20px; border-radius: 10px; text-align: center; margin-top: 10px; }
+        .per-person { font-size: 1.8rem; font-weight: bold; color: var(--primary); }
+        .item-list { margin-top: 20px; border-top: 1px solid var(--border); padding-top: 15px; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+        th, td { padding: 10px; text-align: left; border-bottom: 1px solid #eee; }
+        .text-right { text-align: right; }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>💸 나눠 내기 계산기</h1>
+    <div class="input-group"><label>총 금액 (원)</label><input type="number" id="totalAmount" placeholder="0" oninput="calculate()"></div>
+    <div class="input-group"><label>인원 수 (명)</label><input type="number" id="peopleCount" value="1" min="1" oninput="calculate()"></div>
+    <label class="upload-btn" for="receiptFile">📸 영수증 사진 올리기</label>
+    <input type="file" id="receiptFile" accept="image/*" onchange="handleFile(event)">
+    <div id="status"></div>
+    <div class="result"><div>1인당 금액</div><div class="per-person" id="perPersonText">0원</div></div>
+    <div id="listSection" class="item-list hidden">
+        <label>🧾 영수증 내역</label>
+        <table><thead><tr><th>항목</th><th class="text-right">금액</th></tr></thead><tbody id="itemListBody"></tbody></table>
+    </div>
+</div>
+<script>
+async function ask(prompt, imageUrl) {
+  const content = [{ type: "text", text: prompt }];
+  if (imageUrl) content.push({ type: "image_url", image_url: { url: imageUrl } });
+  const r = await fetch("https://krchoi.com/gemma4/v1/chat/completions", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ model: "gemma4", messages: [{ role: "user", content: content }] })
+  });
+  const data = await r.json();
+  return data.choices[0].message.content;
+}
+function parseJson(text) {
+  const m = text.match(/```(?:json)?\s*([\s\S]*?)```/);
+  try { return JSON.parse(m ? m[1] : text); } catch (e) { return null; }
+}
+function shrinkImage(file, maxSize = 1280) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+      resolve(canvas.toDataURL("image/jpeg", 0.85));
+    };
+    img.onerror = reject;
+    img.src = URL.createObjectURL(file);
+  });
+}
+function calculate() {
+    const total = parseInt(document.getElementById('totalAmount').value) || 0;
+    const people = parseInt(document.getElementById('peopleCount').value) || 1;
+    const perPerson = Math.floor(total / people);
+    document.getElementById('perPersonText').innerText = perPerson.toLocaleString() + '원';
+}
+async function handleFile(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const status = document.getElementById('status'), listSection = document.getElementById('listSection'), tbody = document.getElementById('itemListBody'), totalInput = document.getElementById('totalAmount');
+    status.innerText = "읽는 중..."; status.style.color = "#666"; listSection.classList.add('hidden'); tbody.innerHTML = '';
+    try {
+        const base64 = await shrinkImage(file);
+        const prompt = "영수증 사진에서 항목명과 금액을 추출하여 JSON 배열로 출력해줘. 형식: [{\"item\": \"항목명\", \"amount\": 1234}]";
+        const res = await ask(prompt, base64);
+        const data = parseJson(res);
+        if (data && Array.isArray(data)) {
+            let sum = 0; data.forEach(row => { const amt = parseInt(row.amount) || 0; sum += amt; const tr = document.createElement('tr'); tr.innerHTML = `<td>${row.item}</td><td class="text-right">${amt.toLocaleString()}원</td>`; tbody.appendChild(tr); });
+            totalInput.value = sum; calculate(); listSection.classList.remove('hidden'); status.innerText = "";
+        } else throw new Error();
+    } catch (e) { status.innerText = "읽지 못했습니다"; status.style.color = "red"; }
+}
+</script>
+</body>
+</html>
