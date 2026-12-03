@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>배터리 관리 도우미</title>
+    <style>
+        /* Reset & Base Styles */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #f0f2f5;
+            color: #333;
+            line-height: 1.6;
+            display: flex;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 500px;
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            color: #1a73e8;
+        }
+
+        /* Card Style */
+        .card {
+            background: white;
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .card-title {
+            font-size: 1.1rem;
+            font-weight: bold;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* Battery Display Section */
+        .battery-display {
+            text-align: center;
+        }
+
+        .battery-level {
+            font-size: 3rem;
+            font-weight: bold;
+            color: #2ecc71;
+            margin: 10px 0;
+        }
+
+        .battery-status {
+            font-size: 1rem;
+            color: #666;
+        }
+
+        /* Settings Section */
+        .setting-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .setting-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .setting-label {
+            font-size: 0.95rem;
+        }
+
+        input[type="number"] {
+            width: 60px;
+            padding: 5px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            text-align: center;
+        }
+
+        /* Toggle Switch Style */
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 50px;
+            height: 24px;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: .4s;
+            border-radius: 24px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 18px;
+            width: 18px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+
+        input:checked + .slider {
+            background-color: #1a73e8;
+        }
+
+        input:checked + .slider:before {
+            transform: translateX(26px);
+        }
+
+        /* AI Recommendation Section */
+        .ai-recommendation {
+            background-color: #e8f0fe;
+            border: 1px solid #d2e3fc;
+        }
+
+        .ai-content {
+            font-size: 0.9rem;
+            color: #444;
+            min-height: 50px;
+            font-style: italic;
+        }
+
+        .btn-recommend {
+            width: 100%;
+            padding: 10px;
+            background-color: #1a73e8;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+
+        .btn-recommend:active {
+            background-color: #1557b0;
+        }
+
+        /* Mobile Responsive Adjustments */
+        @media (max-width: 360px) {
+            h1 { font-size: 1.3rem; }
+            .battery-level { font-size: 2.5rem; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🔋 배터리 관리 도우미</h1>
+
+    <!-- 배터리 상태 표시 영역 -->
+    <div class="card battery-display">
+        <div class="card-title">현재 상태</div>
+        <div class="battery-level" id="batteryLevel">--%</div>
+        <div class="battery-status" id="batteryStatus">상태 확인 중...</div>
+    </div>
+
+    <!-- 설정 영역 -->
+    <div class="card">
+        <div class="card-title">경고 설정</div>
+        
+        <div class="setting-item">
+            <span class="setting-label">경고 알림 사용</span>
+            <label class="switch">
+                <input type="checkbox" id="alertToggle" checked>
+                <span class="slider"></span>
+            </label>
+        </div>
+
+        <hr style="margin: 15px 0; border: 0; border-top: 1px solid #eee;">
+
+        <div class="setting-item">
+            <span class="setting-label">1차 경고 (%)</span>
+            <input type="number" id="threshold1" value="30" min="1" max="100">
+        </div>
+        <div class="setting-item">
+            <span class="setting-label">2차 경고 (%)</span>
+            <input type="number" id="threshold2" value="20" min="1" max="100">
+        </div>
+        <div class="setting-item">
+            <span class="setting-label">3차 경고 (%)</span>
+            <input type="number" id="threshold3" value="10" min="1" max="100">
+        </div>
+    </div>
+
+    <!-- AI 추천 영역 -->
+    <div class="card ai-recommendation">
+        <div class="card-title">✨ AI 절약 팁 (Gemma4)</div>
+        <div class="ai-content" id="aiContent">
+            "버튼을 누르면 배터리 상태에 맞는 절약 방법을 알려드려요."
+        </div>
+        <button class="btn-recommend" id="btnRecommend">팁 가져오기</button>
+    </div>
+</div>
+
+<script>
+    // 현재 단계에서는 UI 구현만 완료하였으므로, 
+    // 실제 기능(Battery API, AI Call, LocalStorage)은 다음 단계에서 구현합니다.
+    console.log("UI Loaded: Battery Care Assistant (Layout Mode)");
+</script>
+
+</body>
+</html>
