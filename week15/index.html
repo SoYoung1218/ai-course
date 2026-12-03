@@ -1,11 +1,12 @@
+
 <!DOCTYPE html>
 <html lang="ko">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>배터리 관리 도우미</title>
+
     <style>
-        /* Reset & Base Styles */
         * {
             margin: 0;
             padding: 0;
@@ -13,7 +14,8 @@
         }
 
         body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            font-family: -apple-system, BlinkMacSystemFont,
+                "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
             background-color: #f0f2f5;
             color: #333;
             line-height: 1.6;
@@ -34,7 +36,6 @@
             color: #1a73e8;
         }
 
-        /* Card Style */
         .card {
             background: white;
             border-radius: 16px;
@@ -52,7 +53,6 @@
             gap: 8px;
         }
 
-        /* Battery Display Section */
         .battery-display {
             text-align: center;
         }
@@ -69,7 +69,6 @@
             color: #666;
         }
 
-        /* Settings Section */
         .setting-item {
             display: flex;
             justify-content: space-between;
@@ -93,7 +92,6 @@
             text-align: center;
         }
 
-        /* Toggle Switch Style */
         .switch {
             position: relative;
             display: inline-block;
@@ -139,7 +137,6 @@
             transform: translateX(26px);
         }
 
-        /* AI Recommendation Section */
         .ai-recommendation {
             background-color: #e8f0fe;
             border: 1px solid #d2e3fc;
@@ -168,181 +165,370 @@
             background-color: #1557b0;
         }
 
-        /* Mobile Responsive Adjustments */
         @media (max-width: 360px) {
-            h1 { font-size: 1.3rem; }
-            .battery-level { font-size: 2.5rem; }
+            h1 {
+                font-size: 1.3rem;
+            }
+
+            .battery-level {
+                font-size: 2.5rem;
+            }
         }
     </style>
 </head>
+
 <body>
 
-<div class="container">
-    <h1>🔋 배터리 관리 도우미</h1>
+    <div class="container">
 
-    <!-- 배터리 상태 표시 영역 -->
-    <div class="card battery-display">
-        <div class="card-title">현재 상태</div>
-        <div class="battery-level" id="batteryLevel">--%</div>
-        <div class="battery-status" id="batteryStatus">상태 확인 중...</div>
+        <h1>🔋 배터리 관리 도우미</h1>
+
+        <!-- 배터리 상태 표시 -->
+        <div class="card battery-display">
+            <div class="card-title">현재 상태</div>
+
+            <div class="battery-level" id="batteryLevel">
+                --%
+            </div>
+
+            <div class="battery-status" id="batteryStatus">
+                상태 확인 중...
+            </div>
+        </div>
+
+        <!-- 경고 설정 -->
+        <div class="card">
+            <div class="card-title">경고 설정</div>
+
+            <div class="setting-item">
+                <span class="setting-label">경고 알림 사용</span>
+
+                <label class="switch">
+                    <input type="checkbox" id="alertToggle" checked>
+                    <span class="slider"></span>
+                </label>
+            </div>
+
+            <hr style="margin: 15px 0; border: 0; border-top: 1px solid #eee;">
+
+            <div class="setting-item">
+                <span class="setting-label">1차 경고 (%)</span>
+                <input type="number" id="threshold1"
+                       value="30" min="1" max="100">
+            </div>
+
+            <div class="setting-item">
+                <span class="setting-label">2차 경고 (%)</span>
+                <input type="number" id="threshold2"
+                       value="20" min="1" max="100">
+            </div>
+
+            <div class="setting-item">
+                <span class="setting-label">3차 경고 (%)</span>
+                <input type="number" id="threshold3"
+                       value="10" min="1" max="100">
+            </div>
+        </div>
+
+        <!-- AI 추천 영역 -->
+        <div class="card ai-recommendation">
+            <div class="card-title">✨ AI 절약 팁 (Gemma4)</div>
+
+            <div class="ai-content" id="aiContent">
+                버튼을 누르면 배터리 상태에 맞는 절약 방법을 알려드려요.
+            </div>
+
+            <button class="btn-recommend" id="btnRecommend">
+                팁 가져오기
+            </button>
+        </div>
+
     </div>
 
-    <!-- 설정 영역 -->
-    <div class="card">
-        <div class="card-title">경고 설정</div>
-        
-        <div class="setting-item">
-            <span class="setting-label">경고 알림 사용</span>
-            <label class="switch">
-                <input type="checkbox" id="alertToggle" checked>
-                <span class="slider"></span>
-            </label>
-        </div>
+    <script>
+        // DOM 요소
+        const batteryLevelEl = document.getElementById('batteryLevel');
+        const batteryStatusEl = document.getElementById('batteryStatus');
 
-        <hr style="margin: 15px 0; border: 0; border-top: 1px solid #eee;">
+        const threshold1Input = document.getElementById('threshold1');
+        const threshold2Input = document.getElementById('threshold2');
+        const threshold3Input = document.getElementById('threshold3');
 
-        <div class="setting-item">
-            <span class="setting-label">1차 경고 (%)</span>
-            <input type="number" id="threshold1" value="30" min="1" max="100">
-        </div>
-        <div class="setting-item">
-            <span class="setting-label">2차 경고 (%)</span>
-            <input type="number" id="threshold2" value="20" min="1" max="100">
-        </div>
-        <div class="setting-item">
-            <span class="setting-label">3차 경고 (%)</span>
-            <input type="number" id="threshold3" value="10" min="1" max="100">
-        </div>
-    </div>
+        const alertToggle = document.getElementById('alertToggle');
+        const btnRecommend = document.getElementById('btnRecommend');
+        const aiContent = document.getElementById('aiContent');
 
-    <!-- AI 추천 영역 -->
-    <div class="card ai-recommendation">
-        <div class="card-title">✨ AI 절약 팁 (Gemma4)</div>
-        <div class="ai-content" id="aiContent">
-            "버튼을 누르면 배터리 상태에 맞는 절약 방법을 알려드려요."
-        </div>
-        <button class="btn-recommend" id="btnRecommend">팁 가져오기</button>
-    </div>
-</div>
+        let isManualMode = false;
+        let batteryInstance = null;
+        let lastAlertThreshold = null;
+        let manualLevel = null;
+        let manualCharging = false;
 
-<script>
-    // DOM Elements
-    const batteryLevelEl = document.getElementById('batteryLevel');
-    const batteryStatusEl = document.getElementById('batteryStatus');
-    const threshold1Input = document.getElementById('threshold1');
-    const threshold2Input = document.getElementById('threshold2');
-    const threshold3Input = document.getElementById('threshold3');
-    const alertToggle = document.getElementById('alertToggle');
-    const btnRecommend = document.getElementById('btnRecommend');
-    const aiContent = document.getElementById('aiContent');
+        // 배터리 화면 갱신
+        function updateBatteryUI(level, isCharging, isManual = false) {
+            const displayLevel = Math.round(level * 100);
 
-    let isManualMode = false;
-    let batteryInstance = null;
+            batteryLevelEl.textContent = `${displayLevel}%`;
 
-    /**
-     * 배터리 정보 업데이트 함수
-     */
-    function updateBatteryUI(level, isCharging, isManual = false) {
-        const displayLevel = Math.round(level * 100);
-        batteryLevelEl.textContent = `${displayLevel}%`;
-        
-        // 배터리 색상 변경 (잔량에 따라)
-        if (displayLevel <= 15) {
-            batteryLevelEl.style.color = '#e74c3c'; // Red
-        } else if (displayLevel <= 30) {
-            batteryLevelEl.style.color = '#f1c40f'; // Yellow
-        } else {
-            batteryLevelEl.style.color = '#2ecc71'; // Green
+            if (displayLevel <= 15) {
+                batteryLevelEl.style.color = '#e74c3c';
+            } else if (displayLevel <= 30) {
+                batteryLevelEl.style.color = '#f1c40f';
+            } else {
+                batteryLevelEl.style.color = '#2ecc71';
+            }
+
+            const statusText = isCharging
+                ? '충전 중 ⚡'
+                : '배터리 사용 중';
+
+            batteryStatusEl.textContent =
+                statusText + (isManual ? ' (수동 입력)' : '');
+
+            batteryStatusEl.style.color =
+                isManual ? '#e67e22' : '#666';
+
+            batteryStatusEl.style.fontWeight =
+                isManual ? 'bold' : 'normal';
+
+            checkBatteryAlert(displayLevel, isCharging);
         }
 
-        const statusText = isCharging ? '충전 중 ⚡' : '배터리 사용 중';
-        batteryStatusEl.textContent = `${statusText}${isManual ? ' (수동 입력)' : ''}`;
-        
-        // 디자인 피드백: 수동 모드일 때 배터리 상태 텍스트 스타일 변경
-        if (isManual) {
-            batteryStatusEl.style.color = '#e67e22';
-            batteryStatusEl.style.fontWeight = 'bold';
-        } else {
-            batteryStatusEl.style.color = '#666';
-            batteryStatusEl.style.fontWeight = 'normal';
-        }
-    }
+        // 배터리 경고 조건 검사
+        function checkBatteryAlert(level, isCharging) {
 
-    /**
-     * Battery Status API 초기화
-     */
-    async function initBatteryAPI() {
-        if ('getBattery' in navigator) {
+            if (!alertToggle.checked || isCharging) {
+                lastAlertThreshold = null;
+                return;
+            }
+
+            const thresholds = [
+                Number(threshold1Input.value),
+                Number(threshold2Input.value),
+                Number(threshold3Input.value)
+            ]
+            .filter(t => Number.isInteger(t) && t >= 1 && t <= 100)
+            .sort((a, b) => a - b);
+
+            const currentThreshold = thresholds.find(t => level <= t);
+
+            if (currentThreshold === undefined) {
+                lastAlertThreshold = null;
+                return;
+            }
+
+            // 동일 단계 중복 경고 방지
+            if (currentThreshold !== lastAlertThreshold) {
+                lastAlertThreshold = currentThreshold;
+                triggerAlert(currentThreshold);
+            }
+        }
+
+        // 경고 발생
+        function triggerAlert(threshold) {
+            const message =
+                `⚠️ 배터리 경고: 잔량이 ${threshold}% 이하입니다!`;
+
+            if (
+                typeof Notification !== 'undefined' &&
+                Notification.permission === 'granted'
+            ) {
+                try {
+                    new Notification('🔋 배터리 부족 경고', {
+                        body: message
+                    });
+                } catch (error) {
+                    alert(message);
+                }
+            } else {
+                alert(message);
+            }
+
+            console.log(
+                `[ALERT] Battery level reached ${threshold}%`
+            );
+        }
+
+        // Battery Status API 초기화
+        async function initBatteryAPI() {
+
+            if (typeof navigator.getBattery !== 'function') {
+                setupManualMode();
+                return;
+            }
+
             try {
                 batteryInstance = await navigator.getBattery();
 
-                // 초기 로드
-                updateBatteryUI(batteryInstance.level, batteryInstance.charging);
+                updateBatteryUI(
+                    batteryInstance.level,
+                    batteryInstance.charging
+                );
 
-                // 이벤트 리스너 등록 (변경 시 자동 갱신)
-                batteryInstance.addEventListener('levelchange', () => {
-                    updateBatteryUI(batteryInstance.level, batteryInstance.charging);
-                });
-                batteryInstance.addEventListener('chargingchange', () => {
-                    updateBatteryUI(batteryInstance.level, batteryInstance.charging);
-                });
+                batteryInstance.addEventListener(
+                    'levelchange',
+                    () => {
+                        updateBatteryUI(
+                            batteryInstance.level,
+                            batteryInstance.charging
+                        );
+                    }
+                );
 
-                console.log("Battery API initialized successfully.");
+                batteryInstance.addEventListener(
+                    'chargingchange',
+                    () => {
+                        updateBatteryUI(
+                            batteryInstance.level,
+                            batteryInstance.charging
+                        );
+                    }
+                );
+
+                console.log('Battery API initialized successfully.');
+
             } catch (error) {
-                console.error("Battery API error:", error);
+                console.error('Battery API error:', error);
                 setupManualMode();
             }
-        } else {
-            console.warn("Battery API not supported. Switching to manual mode.");
-            setupManualMode();
         }
-    }
 
-    /**
-     * 수동 입력 모드 설정 (API 미지원 시)
-     */
-    function setupManualMode() {
-        isManualMode = true;
-        batteryLevelEl.textContent = "--%";
-        batteryStatusEl.textContent = "API 미지원: 수동 입력 필요";
-        batteryStatusEl.style.color = "#e67e22";
+        // 수동 입력 모드
+        function setupManualMode() {
 
-        // 간단한 수동 입력 구현: 클릭 시 prompt 사용
-        batteryLevelEl.style.cursor = "pointer";
-        batteryLevelEl.title = "클릭하여 배터리 잔량 직접 입력";
-        
-        batteryLevelEl.onclick = () => {
-            const val = prompt("배터리 잔량을 입력하세요 (0-100):", "50");
-            if (val !== null) {
-                const numVal = parseFloat(val);
-                if (!isNaN(numVal) && numVal >= 0 && numVal <= 100) {
-                    updateBatteryUI(numVal / 100, false, true);
-                } else {
-                    alert("0에서 100 사이의 숫자를 입력해주세요.");
+            isManualMode = true;
+
+            batteryLevelEl.textContent = '--%';
+
+            batteryStatusEl.textContent =
+                'API 미지원: 수동 입력 필요';
+
+            batteryStatusEl.style.color = '#e67e22';
+
+            batteryLevelEl.style.cursor = 'pointer';
+            batteryStatusEl.style.cursor = 'pointer';
+
+            batteryLevelEl.title = '클릭하여 배터리 잔량 입력';
+            batteryStatusEl.title = '클릭하여 충전 상태 변경';
+
+            batteryLevelEl.onclick = () => {
+
+                const value = prompt(
+                    '배터리 잔량을 입력하세요 (0-100):',
+                    '50'
+                );
+
+                if (value === null) {
+                    return;
                 }
+
+                const number = Number(value);
+
+                if (
+                    value.trim() !== '' &&
+                    Number.isFinite(number) &&
+                    number >= 0 &&
+                    number <= 100
+                ) {
+                    manualLevel = number / 100;
+
+                    updateBatteryUI(
+                        manualLevel,
+                        manualCharging,
+                        true
+                    );
+
+                } else {
+                    alert('0에서 100 사이의 숫자를 입력해주세요.');
+                }
+            };
+
+            batteryStatusEl.onclick = () => {
+
+                manualCharging = !manualCharging;
+
+                if (manualLevel !== null) {
+
+                    updateBatteryUI(
+                        manualLevel,
+                        manualCharging,
+                        true
+                    );
+
+                } else {
+
+                    batteryStatusEl.textContent =
+                        (manualCharging
+                            ? '충전 중 ⚡'
+                            : '배터리 사용 중') +
+                        ' (수동 입력 필요)';
+                }
+            };
+        }
+
+        // 경고 설정 변경 적용
+        function refreshAlertSettings() {
+
+            lastAlertThreshold = null;
+
+            if (batteryInstance && !isManualMode) {
+
+                updateBatteryUI(
+                    batteryInstance.level,
+                    batteryInstance.charging
+                );
+
+            } else if (manualLevel !== null) {
+
+                updateBatteryUI(
+                    manualLevel,
+                    manualCharging,
+                    true
+                );
             }
-        };
-        
-        // 충전 상태 수동 입력 (간단히 토글)
-        batteryStatusEl.style.cursor = "pointer";
-        batteryStatusEl.title = "클릭하여 충전 상태 전환";
-        let manualCharging = false;
-        batteryStatusEl.onclick = () => {
-            manualCharging = !manualCharging;
-            // 수동 모드에서는 현재 입력된 잔량을 유지하며 상태만 토글
-            const currentLevelText = batteryLevelEl.textContent.replace('%', '');
-            const currentLevel = parseFloat(currentLevelText) / 100;
-            updateBatteryUI(currentLevel, manualCharging, true);
-        };
-    }
+        }
 
-    // 초기 실행
-    window.addEventListener('DOMContentLoaded', () => {
-        initBatteryAPI();
-        console.log("Battery Care Assistant: Functional Engine Started.");
-    });
-</script>
+        alertToggle.addEventListener(
+            'change',
+            refreshAlertSettings
+        );
 
+        [
+            threshold1Input,
+            threshold2Input,
+            threshold3Input
+        ].forEach(input => {
+
+            input.addEventListener('change', () => {
+
+                const value = Number(input.value);
+
+                if (
+                    !Number.isInteger(value) ||
+                    value < 1 ||
+                    value > 100
+                ) {
+                    input.value = input.defaultValue;
+                    alert('1에서 100 사이의 정수를 입력해주세요.');
+                }
+
+                refreshAlertSettings();
+            });
+        });
+
+        // AI 기능은 이후 단계에서 연동
+        btnRecommend.addEventListener('click', () => {
+            aiContent.textContent =
+                'AI 절약 팁 기능은 이후 개발 단계에서 제공됩니다.';
+        });
+
+        // 초기 실행
+        window.addEventListener('DOMContentLoaded', () => {
+            initBatteryAPI();
+            console.log('Battery Care Assistant Started.');
+        });
+
+    </script>
 
 </body>
 </html>
