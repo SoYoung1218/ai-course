@@ -258,11 +258,109 @@
         const btnRecommend = document.getElementById('btnRecommend');
         const aiContent = document.getElementById('aiContent');
 
+        const thresholdInputs = [
+            threshold1Input,
+            threshold2Input,
+            threshold3Input
+        ];
+
         let isManualMode = false;
         let batteryInstance = null;
         let lastAlertThreshold = null;
         let manualLevel = null;
         let manualCharging = false;
+
+        // [5단계] 사용자 설정 저장
+        const STORAGE_KEY = 'batteryCareSettings';
+
+        const DEFAULT_SETTINGS = {
+            alertEnabled: true,
+            threshold1: 30,
+            threshold2: 20,
+            threshold3: 10
+        };
+
+        // 경고 수치 유효성 검사
+        function isValidThreshold(value) {
+            return Number.isInteger(value) &&
+                   value >= 1 &&
+                   value <= 100;
+        }
+
+        // 저장된 설정 유효성 검사
+        function isValidSettings(settings) {
+            return settings !== null &&
+                typeof settings === 'object' &&
+                typeof settings.alertEnabled === 'boolean' &&
+                isValidThreshold(settings.threshold1) &&
+                isValidThreshold(settings.threshold2) &&
+                isValidThreshold(settings.threshold3);
+        }
+
+        // 현재 설정 가져오기
+        function getCurrentSettings() {
+            return {
+                alertEnabled: alertToggle.checked,
+                threshold1: Number(threshold1Input.value),
+                threshold2: Number(threshold2Input.value),
+                threshold3: Number(threshold3Input.value)
+            };
+        }
+
+        // 설정 화면에 적용
+        function applySettings(settings) {
+            alertToggle.checked = settings.alertEnabled;
+            threshold1Input.value = settings.threshold1;
+            threshold2Input.value = settings.threshold2;
+            threshold3Input.value = settings.threshold3;
+        }
+
+        // localStorage 설정 저장
+        function saveSettings() {
+            const settings = getCurrentSettings();
+
+            if (!isValidSettings(settings)) {
+                return;
+            }
+
+            try {
+                localStorage.setItem(
+                    STORAGE_KEY,
+                    JSON.stringify(settings)
+                );
+
+                console.log('사용자 설정 저장 완료');
+
+            } catch (error) {
+                console.warn('설정 저장 실패:', error);
+            }
+        }
+
+        // localStorage 설정 복원
+        function loadSettings() {
+            let settings = { ...DEFAULT_SETTINGS };
+
+            try {
+                const savedData =
+                    localStorage.getItem(STORAGE_KEY);
+
+                if (savedData !== null) {
+                    const parsed = JSON.parse(savedData);
+
+                    if (isValidSettings(parsed)) {
+                        settings = parsed;
+                    } else {
+                        console.warn('잘못된 설정: 기본값 적용');
+                    }
+                }
+
+            } catch (error) {
+                console.warn('설정 복원 실패: 기본값 적용', error);
+            }
+
+            applySettings(settings);
+            saveSettings();
+        }
 
         // 배터리 화면 갱신
         function updateBatteryUI(level, isCharging, isManual = false) {
@@ -296,28 +394,24 @@
 
         // 배터리 경고 조건 검사
         function checkBatteryAlert(level, isCharging) {
-
             if (!alertToggle.checked || isCharging) {
                 lastAlertThreshold = null;
                 return;
             }
 
-            const thresholds = [
-                Number(threshold1Input.value),
-                Number(threshold2Input.value),
-                Number(threshold3Input.value)
-            ]
-            .filter(t => Number.isInteger(t) && t >= 1 && t <= 100)
-            .sort((a, b) => a - b);
+            const thresholds = thresholdInputs
+                .map(input => Number(input.value))
+                .filter(isValidThreshold)
+                .sort((a, b) => a - b);
 
-            const currentThreshold = thresholds.find(t => level <= t);
+            const currentThreshold =
+                thresholds.find(t => level <= t);
 
             if (currentThreshold === undefined) {
                 lastAlertThreshold = null;
                 return;
             }
 
-            // 동일 단계 중복 경고 방지
             if (currentThreshold !== lastAlertThreshold) {
                 lastAlertThreshold = currentThreshold;
                 triggerAlert(currentThreshold);
@@ -351,7 +445,6 @@
 
         // Battery Status API 초기화
         async function initBatteryAPI() {
-
             if (typeof navigator.getBattery !== 'function') {
                 setupManualMode();
                 return;
@@ -367,22 +460,18 @@
 
                 batteryInstance.addEventListener(
                     'levelchange',
-                    () => {
-                        updateBatteryUI(
-                            batteryInstance.level,
-                            batteryInstance.charging
-                        );
-                    }
+                    () => updateBatteryUI(
+                        batteryInstance.level,
+                        batteryInstance.charging
+                    )
                 );
 
                 batteryInstance.addEventListener(
                     'chargingchange',
-                    () => {
-                        updateBatteryUI(
-                            batteryInstance.level,
-                            batteryInstance.charging
-                        );
-                    }
+                    () => updateBatteryUI(
+                        batteryInstance.level,
+                        batteryInstance.charging
+                    )
                 );
 
                 console.log('Battery API initialized successfully.');
@@ -395,7 +484,6 @@
 
         // 수동 입력 모드
         function setupManualMode() {
-
             isManualMode = true;
 
             batteryLevelEl.textContent = '--%';
@@ -412,15 +500,12 @@
             batteryStatusEl.title = '클릭하여 충전 상태 변경';
 
             batteryLevelEl.onclick = () => {
-
                 const value = prompt(
                     '배터리 잔량을 입력하세요 (0-100):',
                     '50'
                 );
 
-                if (value === null) {
-                    return;
-                }
+                if (value === null) return;
 
                 const number = Number(value);
 
@@ -437,26 +522,21 @@
                         manualCharging,
                         true
                     );
-
                 } else {
                     alert('0에서 100 사이의 숫자를 입력해주세요.');
                 }
             };
 
             batteryStatusEl.onclick = () => {
-
                 manualCharging = !manualCharging;
 
                 if (manualLevel !== null) {
-
                     updateBatteryUI(
                         manualLevel,
                         manualCharging,
                         true
                     );
-
                 } else {
-
                     batteryStatusEl.textContent =
                         (manualCharging
                             ? '충전 중 ⚡'
@@ -468,18 +548,14 @@
 
         // 경고 설정 변경 적용
         function refreshAlertSettings() {
-
             lastAlertThreshold = null;
 
             if (batteryInstance && !isManualMode) {
-
                 updateBatteryUI(
                     batteryInstance.level,
                     batteryInstance.charging
                 );
-
             } else if (manualLevel !== null) {
-
                 updateBatteryUI(
                     manualLevel,
                     manualCharging,
@@ -488,35 +564,28 @@
             }
         }
 
-        alertToggle.addEventListener(
-            'change',
-            refreshAlertSettings
-        );
+        // [5단계] 경고 ON/OFF 변경 시 자동 저장
+        alertToggle.addEventListener('change', () => {
+            saveSettings();
+            refreshAlertSettings();
+        });
 
-        [
-            threshold1Input,
-            threshold2Input,
-            threshold3Input
-        ].forEach(input => {
-
+        // [5단계] 경고 수치 변경 시 자동 저장
+        thresholdInputs.forEach(input => {
             input.addEventListener('change', () => {
-
                 const value = Number(input.value);
 
-                if (
-                    !Number.isInteger(value) ||
-                    value < 1 ||
-                    value > 100
-                ) {
+                if (!isValidThreshold(value)) {
                     input.value = input.defaultValue;
                     alert('1에서 100 사이의 정수를 입력해주세요.');
                 }
 
+                saveSettings();
                 refreshAlertSettings();
             });
         });
 
-        // AI 기능은 이후 단계에서 연동
+        // AI 기능은 6단계에서 연동
         btnRecommend.addEventListener('click', () => {
             aiContent.textContent =
                 'AI 절약 팁 기능은 이후 개발 단계에서 제공됩니다.';
@@ -524,7 +593,13 @@
 
         // 초기 실행
         window.addEventListener('DOMContentLoaded', () => {
+
+            // 저장된 설정을 먼저 복원
+            loadSettings();
+
+            // 배터리 API 초기화
             initBatteryAPI();
+
             console.log('Battery Care Assistant Started.');
         });
 
