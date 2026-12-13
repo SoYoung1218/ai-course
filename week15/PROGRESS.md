@@ -1,42 +1,86 @@
-# Progress Report - Battery Care Assistant
+# 진행 보고서 - 배터리 관리 도우미
 
-## Phase 1: Basic UI Implementation (Completed)
-
-### [2026-12-03]
-- **Task**: Create basic UI structure (index.html)
-- **Status**: ✅ Completed
-- **Details**: 
-    - Implemented responsive layout for mobile devices.
-    - Created Battery Status display area.
-    - Created Settings area (Alert Toggle, Threshold inputs).
-    - Created AI Recommendation area.
-    - All styles and scripts are internal (no external CDN/CSS).
-- **Next Step**: Functional implementation (Battery API, Logic, Storage)
-
-## Phase 2: Battery Monitoring & Status (In Progress)
+## 1단계: 기본 UI 구현 (완료)
 
 ### [2026-12-03]
-- **Task**: Implement Battery Status API and Manual Input
-- **Status**: 🔄 In Progress
-- **Details**: 
-    - Fixed HTML syntax errors in `index.html` (unclosed `</div` tags).
-    - Implemented `Battery Status API` for real-time monitoring.
-    - Implemented manual input mode (prompt-based) for unsupported browsers.
-    - Added battery color coding based on level.
-    - Verified visual rendering with Playwright (PASS).
-- **Next Step**: Implementation of Alert System & User Customization
+- **작업**: 기본 UI 구조 작성 (`index.html`)
+- **상태**: ✅ 완료
+- **세부 내용**:
+  - 모바일 기기에 맞는 반응형 레이아웃 구현
+  - 배터리 상태 표시 영역 구성
+  - 설정 영역 구성(알림 켜기/끄기, 임계값 입력)
+  - AI 추천 영역 구성
+  - 모든 스타일과 스크립트를 내부에 작성(CDN/CSS 외부 링크 미사용)
+- **다음 단계**: 배터리 상태 모니터링 기능 구현
 
-## 5단계: 사용자 설정 저장 기능 구현 완료
-- localStorage 기반 사용자 설정 저장 및 복원
-- 경고 ON/OFF 상태 저장
-- 사용자 지정 경고 수치 저장
-- 잘못된 저장 데이터 기본값 복원
-- 기존 UI 및 배터리 기능 유지
-- 전체 자동화 테스트 통과
+## 2단계: 배터리 모니터링 및 상태 표시 (진행 중)
 
-## 6단계: Gemma4 AI 추천 기능 구현
-- Gemma4 API 호출 기능 구현
-- 배터리 상태 기반 맞춤형 추천 구현
-- 로딩 표시 및 중복 요청 방지 구현
-- API 오류 처리 및 재시도 기능 구현
-- CORS 문제로 실제 AI 응답 확인 보류
+### [2026-12-03]
+- **작업**: 배터리 상태 API 및 수동 입력 기능 구현
+- **상태**: 🔄 진행 중
+- **세부 내용**:
+  - `index.html`의 HTML 문법 오류 수정(닫히지 않은 `</div>` 태그)
+  - 실시간 모니터링을 위한 Battery Status API 구현
+  - API를 지원하지 않는 브라우저에서 사용할 수 있도록 프롬프트 기반 수동 입력 모드 구현
+  - 배터리 잔량에 따른 색상 표시 추가
+  - Playwright로 화면 렌더링 확인(통과)
+- **다음 단계**: 경고 시스템 및 사용자 설정 기능 구현
+
+## 3단계: 배터리 경고 시스템 구현 (완료)
+
+- **상태**: ✅ 완료
+- **세부 내용**:
+  - 배터리 잔량 30%, 20%, 10% 단계별 경고 구현
+  - 같은 임계값에서 경고가 반복 표시되지 않도록 중복 방지
+  - 경고 ON/OFF 기능 구현
+  - 충전 중에는 배터리 부족 경고가 표시되지 않도록 처리
+  - 자동 모드와 수동 입력 모드에서 경고 동작 확인
+  - Playwright 경고 기능 테스트 통과
+
+## 4단계: 사용자 지정 경고 설정 및 입력 검증 (완료)
+
+- **상태**: ✅ 완료
+- **세부 내용**:
+  - 사용자가 경고 임계값을 직접 설정할 수 있도록 구현
+  - 임계값을 1~100 사이의 정수로 제한
+  - 범위를 벗어난 값을 입력하면 기본값으로 복원하고 안내 표시
+  - 사용자 지정 임계값에 따른 경고 동작 확인
+  - Playwright 사용자 설정 및 입력 검증 테스트 통과
+
+## 5단계: 사용자 설정 저장 기능 구현 (완료)
+
+- **상태**: ✅ 완료
+- **세부 내용**:
+  - `localStorage`를 이용해 사용자 설정 저장 및 복원
+  - 경고 ON/OFF 상태 저장
+  - 사용자가 지정한 경고 임계값 저장
+  - 잘못되거나 손상된 저장 데이터는 기본값으로 복원
+  - 기존 UI 및 배터리 기능 유지
+  - 설정 저장 및 복원 자동화 테스트 통과
+
+## 6단계: Gemma4 AI 추천 기능 구현 (완료, 실제 API 응답 확인 보류)
+
+- **상태**: 🔄 진행 중
+- **세부 내용**:
+  - Gemma4 API 호출 기능 구현
+  - 배터리 잔량과 충전 상태를 바탕으로 맞춤형 추천 요청
+  - 로딩 표시 및 중복 요청 방지 구현
+  - API 오류 발생 시 기본 절약 팁을 표시하도록 처리
+  - AI 오류 메시지 표시 테스트 통과
+  - 로컬 실행 환경의 CORS 문제로 실제 AI 응답 확인 보류
+
+## 7단계: 통합 테스트 및 배포 확인 (진행 중)
+
+- **상태**: 🔄 진행 중
+- **확인 결과**:
+  - 기본 UI 테스트: 통과
+  - 배터리 기능 테스트: 5/5 통과
+  - 사용자 설정 저장 테스트: 6/6 통과
+  - AI 오류 메시지 표시 테스트: 통과
+  - 실제 Gemma4 API 응답 확인: CORS 문제로 실패
+  - 실제 스마트폰 테스트: 미실행
+  - GitHub Pages 환경 테스트 및 배포 확인: 미실행
+- **다음 단계**:
+  - 배포 환경에서 Gemma4 API 연결 확인
+  - GitHub Pages 배포 후 브라우저별 동작 확인
+  - 실제 모바일 기기에서 화면과 배터리 기능 점검
